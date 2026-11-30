@@ -1,212 +1,46 @@
-# Basic SNS Project — Real Use Case
+# Project: EC2 CPU Alert with CloudWatch and SNS
 
-## Project: EC2 CPU Alert → SNS → Email
+Configure a CloudWatch alarm to notify an administrator by email when an EC2 instance enters the `ALARM` state. EC2 supplies the `CPUUtilization` metric, CloudWatch evaluates it, and SNS delivers the alarm notification.
 
-**Use case:** A company wants the administrator to automatically receive an email when an EC2 instance's CPU utilization becomes high.
+## Prerequisites
 
-### Architecture
+- A running test EC2 instance with basic monitoring, or a new lab instance. Record the instance ID and Region.
+- Permission to manage CloudWatch alarms and SNS topics in the test account.
+- An email address you control. EC2, CloudWatch, and SNS usage can incur charges.
 
-```text
-                    AWS Cloud
-                       
- ┌────────────┐
- │ EC2 Server │
- └─────┬──────┘
-       │ CPUUtilization
-       ▼
- ┌──────────────────┐
- │ CloudWatch Alarm │
- │    CPU > 70%     │
- └────────┬─────────┘
-          │ Trigger
-          ▼
- ┌──────────────────┐
- │    SNS Topic     │
- │ server-cpu-alert │
- └────────┬─────────┘
-          │ Push Notification
-          ▼
- ┌──────────────────┐
- │      Email       │
- │      Admin       │
- └──────────────────┘
-```
+## 1. Create the notification topic
 
-## Scenario
+Follow the [email lab](steps.md#lab-1-email-notifications) using a Standard topic named `server-cpu-alert`. Confirm your email subscription and publish a test message to verify delivery before creating the alarm.
 
-```text
-Company: Cloudnautic
-Server: Production Web Server
-Problem: Need notification when CPU becomes high
-Condition: CPU > 70%
-Action: Send email to administrator
-```
+## 2. Create the CloudWatch alarm
 
-## Step 1 — Launch EC2
+1. In the same Region, open **CloudWatch → Alarms → All alarms → Create alarm**.
+2. Choose **Select metric → EC2 → Per-Instance Metrics**. Find `CPUUtilization` for your instance ID and choose **Select metric**.
+3. Set **Statistic** to **Average** and **Period** to **5 minutes** for EC2 basic monitoring.
+4. Under **Conditions**, choose **Static**, set the threshold to **Greater than 70**, and use **1 out of 1** for **Datapoints to alarm**. Under additional configuration, set missing data to **Treat missing data as missing**. Choose **Next**.
+5. Under **Notification**, select **In alarm**. Choose **Select an existing SNS topic** and pick `server-cpu-alert`. Choose **Next**.
+6. Name the alarm `High-CPU-Alert`. Choose **Next**, review the settings, and choose **Create alarm**.
 
-Create a basic EC2 instance:
+## 3. Test the notification path
 
-```text
-Name: sns-webserver
-AMI: Amazon Linux 2023
-Instance Type: t3.micro
-Security Group:
-SSH  → 22
-HTTP → 80
-```
-
-Install a web server:
+After the lab alarm reaches `OK`, run this command in AWS CloudShell in the same Region.
 
 ```bash
-sudo dnf install httpd -y
-sudo systemctl enable --now httpd
-
-echo "<h1>SNS Monitoring Web Server</h1>" | \
-sudo tee /var/www/html/index.html
+aws cloudwatch set-alarm-state \
+  --alarm-name High-CPU-Alert \
+  --state-value ALARM \
+  --state-reason 'SNS classroom notification test'
 ```
 
-## Step 2 — Create SNS Topic
+Check **CloudWatch → All alarms → High-CPU-Alert → History** for the state change and notification action. Check your inbox for the alarm email. CloudWatch can quickly restore the state based on real metric data, so use **History** to verify the test. This test exercises the alarm action and SNS delivery. To validate the CPU threshold, run a bounded CPU workload on the test instance and verify that the metric average exceeds 70% for an evaluated period.
 
-Go to:
+## 4. Clean up
 
-**SNS → Topics → Create topic**
+1. Delete `High-CPU-Alert` in CloudWatch.
+2. Delete the `server-cpu-alert` topic in SNS.
+3. Terminate the EC2 instance if you created it solely for this project.
 
-```text
-Type: Standard
-Name: server-cpu-alert
-```
+## AWS references
 
-Create the topic.
-
-## Step 3 — Add Email Subscriber
-
-Open the topic → **Create subscription**.
-
-```text
-Protocol: Email
-Endpoint: your-email@example.com
-```
-
-Check your inbox and click **Confirm subscription**.
-
-```text
-SNS Topic
-    │
-    └──────► Email Admin
-```
-
-## Step 4 — Create CloudWatch Alarm
-
-Go to:
-
-**CloudWatch → Alarms → Create alarm → Select metric**
-
-Choose:
-
-```text
-EC2
-  ↓
-Per-Instance Metrics
-  ↓
-CPUUtilization
-```
-
-Configure:
-
-```text
-Metric: CPUUtilization
-Statistic: Average
-Period: 1 minute
-
-Threshold:
-CPUUtilization > 70%
-```
-
-Notification:
-
-```text
-Alarm State → SNS Topic → server-cpu-alert
-```
-
-Alarm name:
-
-```text
-High-CPU-Alert
-```
-
-## Step 5 — Generate CPU Load
-
-Connect to EC2:
-
-```bash
-ssh -i key.pem ec2-user@PUBLIC-IP
-```
-
-Install `stress-ng`:
-
-```bash
-sudo dnf install stress-ng -y
-```
-
-Generate CPU load:
-
-```bash
-stress-ng --cpu 2 --timeout 300s
-```
-
-If `stress-ng` isn't available, a simple demo is:
-
-```bash
-yes > /dev/null &
-yes > /dev/null &
-```
-
-Stop it afterward:
-
-```bash
-pkill yes
-```
-
-## Expected Flow
-
-```text
-CPU Load
-   ↓
-CPU > 70%
-   ↓
-CloudWatch Alarm
-   ↓
-ALARM State
-   ↓
-SNS Topic
-   ↓
-Email Notification
-   ↓
-Administrator takes action
-```
-
-## What SNS Does Here
-
-SNS **does not monitor the EC2 instance**.
-
-```text
-CloudWatch = Monitoring + Alarm
-SNS        = Notification Delivery
-Email      = Subscriber
-```
-
-This distinction is important when explaining SNS to students.
-
-## More Use-Case-Based SNS Projects
-
-| Project                     | Architecture                          | Level   |
-| --------------------------- | ------------------------------------- | ------- |
-| **EC2 CPU Alert**           | EC2 → CloudWatch → SNS → Email        | ⭐ Basic |
-| **S3 Upload Notification**  | S3 → SNS → Email                      | ⭐ Basic |
-| **Application Fan-Out**     | App → SNS → SQS-1 + SQS-2             | ⭐⭐      |
-| **Serverless Notification** | App → SNS → Lambda                    | ⭐⭐      |
-| **Order Processing**        | Order → SNS → SQS → Billing/Inventory | ⭐⭐⭐     |
-
-For a **first SNS live practical**, I recommend **EC2 → CloudWatch → SNS → Email** because students can clearly see a real operational reason for SNS.
-
-**GitHub repo name:** `aws-sns-cloudwatch-ec2-alert`
+- [Create a CloudWatch alarm for an EC2 instance](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-cloudwatch-createalarm.html)
+- [Test alarm actions with set-alarm-state](https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/set-alarm-state.html)
