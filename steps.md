@@ -1,39 +1,18 @@
-# Amazon SNS Console Lab
+# Amazon SNS Email Lab
 
-Use a sandbox AWS account or role with permission to manage the lab resources. Choose one AWS Region and use it throughout. Use email addresses you control.
+Use an AWS account with permission to create SNS topics and subscriptions. Have an email address you control ready.
 
 ## Email notifications
 
-1. Open **Amazon SNS → Topics → Create topic**.
-2. Under **Details**, choose **Standard** and name the topic `cloudnautic-alerts`. Choose **Create topic**.
-3. On the topic page, copy the **ARN**. Choose **Create subscription**.
-4. Select **Email** as the protocol and enter your email address as the endpoint. Choose **Create subscription**.
-5. Open the AWS confirmation email and choose **Confirm subscription**. Return to the SNS console and verify that the subscription is confirmed. Repeat for a second email address to demonstrate fan-out.
-6. Open the topic and choose **Publish message**. Set **Subject** to `SNS Lab Test` and enter `This is a test notification from Amazon SNS.` as the message body. Choose **Publish message**.
-7. Verify the subject and body in both inboxes. If the email is missing, check the spam folder, confirm the subscription status, and verify that you published to the same topic ARN after confirming.
+1. In the AWS Console, choose a Region and open **Amazon SNS → Topics → Create topic**.
+2. Select **Standard**, name the topic `cloudnautic-alerts`, and choose **Create topic**.
+3. Open the topic and choose **Create subscription**. Set **Protocol** to **Email**, enter your email address under **Endpoint**, and choose **Create subscription**.
+4. Open the confirmation email from AWS and choose **Confirm subscription**. To test fan-out, repeat steps 3 and 4 with a second address.
+5. On the topic page, choose **Publish message**. Enter `SNS Lab Test` as the subject and `Hello from Amazon SNS.` as the message. Choose **Publish message**.
+6. Check each confirmed inbox for the test email. If it is missing, check spam and verify the subscription is confirmed in SNS.
 
-### Optional CLI commands
+## Cleanup
 
-Run these commands in Bash or AWS CloudShell. Set the Region and enter an email address you control. If you already created the topic in the console, reuse it and skip subscription creation for an address you already confirmed.
+When you finish, go to **SNS → Topics**, select `cloudnautic-alerts`, and delete it. Deleting the topic also removes its subscriptions.
 
-```bash
-REGION=us-east-1
-read -r -p 'Lab email address: ' EMAIL
-
-TOPIC_ARN=$(aws sns create-topic --name cloudnautic-alerts \
-  --region "$REGION" --query TopicArn --output text)
-
-aws sns subscribe --topic-arn "$TOPIC_ARN" --protocol email \
-  --notification-endpoint "$EMAIL" --region "$REGION"
-```
-
-Confirm the subscription from your inbox before running the next commands.
-
-```bash
-aws sns list-subscriptions-by-topic --topic-arn "$TOPIC_ARN" --region "$REGION"
-
-aws sns publish --topic-arn "$TOPIC_ARN" --subject 'SNS Lab Test' \
-  --message 'This is a test notification from Amazon SNS.' --region "$REGION"
-```
-
-**Cleanup.** Delete the lab topic from **SNS → Topics**. Deleting the topic also removes its subscriptions.
+Next, try the [EC2 CPU alert project](project.md).
