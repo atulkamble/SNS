@@ -13,6 +13,24 @@ Amazon Simple Notification Service (SNS) is an AWS messaging service. You publis
 | Subscription | The connection between a topic and an endpoint |
 | Protocol | The delivery method for a subscription, such as Email |
 
+## Delivery protocols
+
+Choose a protocol when creating a subscription. The protocol determines what you enter in the **Endpoint** field and how SNS delivers the message.
+
+| Protocol | Endpoint | Example use |
+| --- | --- | --- |
+| Email (`email`) | Email address | Send a readable maintenance notice to a team inbox |
+| Email-JSON (`email-json`) | Email address | Receive the message and SNS metadata as JSON in the email body |
+| SMS (`sms`) | Phone number in international format | Send a short text alert to an on-call phone |
+| HTTP or HTTPS (`http`, `https`) | Public webhook URL | Send a notification to a web application using an HTTP POST. Use HTTPS for encrypted transport. |
+| AWS Lambda (`lambda`) | Lambda function ARN | Run a function when SNS publishes a message |
+| Mobile push (`application`) | SNS platform endpoint ARN | Show a push notification on a registered app device |
+| Amazon Data Firehose (`firehose`) | Delivery stream ARN | Send notifications to a stream for storage or analysis |
+
+Email and Email-JSON recipients confirm through an email link. HTTP and HTTPS endpoints must handle the subscription confirmation request. For the [email lab](steps.md#email-notifications), choose **Email** and enter an address you control.
+
+[View the AWS subscription protocol reference](https://docs.aws.amazon.com/sns/latest/api/API_Subscribe.html).
+
 ## Topic types
 
 - **Standard** is the topic type to choose for email notifications.
