@@ -1,46 +1,19 @@
-# Project: EC2 CPU Alert with CloudWatch and SNS
+# Project: EC2 CPU Alert by Email
 
-Configure a CloudWatch alarm to notify an administrator by email when an EC2 instance enters the `ALARM` state. EC2 supplies the `CPUUtilization` metric, CloudWatch evaluates it, and SNS delivers the alarm notification.
+An operations team wants an email when a test server's average CPU usage goes above 70%. EC2 provides the CPU metric, CloudWatch evaluates it, and SNS sends the email.
 
-## Prerequisites
+## Set up the alert
 
-- A running test EC2 instance with basic monitoring, or a new lab instance. Record the instance ID and Region.
-- Permission to manage CloudWatch alarms and SNS topics in the test account.
-- An email address you control. EC2, CloudWatch, and SNS usage can incur charges.
+1. Start with a running test EC2 instance and note its **Instance ID** and AWS Region.
+2. In the same Region, follow the [SNS email lab](steps.md#email-notifications) with the topic name `server-cpu-alert`. Confirm your email and verify a test message arrives. Keep the topic for this project.
+3. Open **CloudWatch → Alarms → All alarms → Create alarm**. Choose **Select metric → EC2 → Per-Instance Metrics**. Select `CPUUtilization` for your instance ID.
+4. Set the statistic to **Average**, the period to **5 minutes**, and the threshold to **Greater than 70**. Use **1 out of 1** for the datapoints to alarm. Choose **Next**.
+5. Under **Notification**, choose **In alarm** and select the existing `server-cpu-alert` topic. Choose **Next**, name the alarm `High-CPU-Alert`, review the settings, and create the alarm.
 
-## 1. Create the notification topic
+## Verify the result
 
-Follow the [email lab](steps.md#email-notifications) using a Standard topic named `server-cpu-alert`. Confirm your email subscription and publish a test message to verify delivery before creating the alarm.
+When the test instance's average CPU crosses 70% for an evaluated five-minute period and the alarm enters `ALARM`, check **CloudWatch → Alarms → High-CPU-Alert → History** for the state change and check your inbox for the alert. The SNS test message in step 2 verifies email delivery while you wait for the alarm condition.
 
-## 2. Create the CloudWatch alarm
+## Cleanup
 
-1. In the same Region, open **CloudWatch → Alarms → All alarms → Create alarm**.
-2. Choose **Select metric → EC2 → Per-Instance Metrics**. Find `CPUUtilization` for your instance ID and choose **Select metric**.
-3. Set **Statistic** to **Average** and **Period** to **5 minutes** for EC2 basic monitoring.
-4. Under **Conditions**, choose **Static**, set the threshold to **Greater than 70**, and use **1 out of 1** for **Datapoints to alarm**. Under additional configuration, set missing data to **Treat missing data as missing**. Choose **Next**.
-5. Under **Notification**, select **In alarm**. Choose **Select an existing SNS topic** and pick `server-cpu-alert`. Choose **Next**.
-6. Name the alarm `High-CPU-Alert`. Choose **Next**, review the settings, and choose **Create alarm**.
-
-## 3. Test the notification path
-
-After the lab alarm reaches `OK`, run this command in AWS CloudShell in the same Region.
-
-```bash
-aws cloudwatch set-alarm-state \
-  --alarm-name High-CPU-Alert \
-  --state-value ALARM \
-  --state-reason 'SNS classroom notification test'
-```
-
-Check **CloudWatch → All alarms → High-CPU-Alert → History** for the state change and notification action. Check your inbox for the alarm email. CloudWatch can quickly restore the state based on real metric data, so use **History** to verify the test. This test exercises the alarm action and SNS delivery. To validate the CPU threshold, run a bounded CPU workload on the test instance and verify that the metric average exceeds 70% for an evaluated period.
-
-## 4. Clean up
-
-1. Delete `High-CPU-Alert` in CloudWatch.
-2. Delete the `server-cpu-alert` topic in SNS.
-3. Terminate the EC2 instance if you created it solely for this project.
-
-## AWS references
-
-- [Create a CloudWatch alarm for an EC2 instance](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-cloudwatch-createalarm.html)
-- [Test alarm actions with set-alarm-state](https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/set-alarm-state.html)
+Delete the CloudWatch alarm and the `server-cpu-alert` SNS topic. Terminate the EC2 instance if you created it for this project.
