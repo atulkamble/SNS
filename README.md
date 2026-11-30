@@ -1,37 +1,33 @@
-# Amazon SNS for Beginners
+# Learn Amazon SNS
 
-Amazon Simple Notification Service (SNS) sends one message to multiple recipients. For example, when a deployment fails, your pipeline can publish one alert to SNS and both the DevOps and application teams can receive it by email.
+Amazon Simple Notification Service (SNS) is an AWS messaging service. You publish a message to a topic, and SNS sends a copy to each confirmed email subscriber. Sending one message to several subscribers is called **fan-out**.
 
-## How SNS works
+## Key terms
 
-| Term | Meaning | Example |
-| --- | --- | --- |
-| Publisher | Who sends the message | A deployment pipeline |
-| Topic | The channel the message is sent to | `deployment-alerts` |
-| Endpoint | Where SNS sends the message | A DevOps team email address |
-| Subscription | The link between the topic and the endpoint | DevOps email subscribed to `deployment-alerts` |
-| Fan-out | One message goes to multiple subscribers | DevOps and application teams receive the same alert |
+| Term | Meaning |
+| --- | --- |
+| Publisher | The person or application that sends a message |
+| Topic | A named channel for messages, such as `team-notices` |
+| Topic ARN | The full AWS identifier for the topic |
+| Endpoint | The destination that receives the message, such as an email address |
+| Subscription | The connection between a topic and an endpoint |
+| Protocol | The delivery method for a subscription, such as Email |
 
-The **topic ARN** is the full identifier AWS uses to select the topic. For email notifications, choose a **Standard** topic. SNS also offers **FIFO** topics for workflows that need ordered messages within a message group.
+## Topic types
 
-## Where to use SNS
+- **Standard** is the topic type to choose for email notifications.
+- **FIFO** means First In, First Out. It is used when messages in the same group need to stay in order.
 
-| Use case | What publishes the message | What the recipient receives |
-| --- | --- | --- |
-| High CPU on an EC2 instance | A CloudWatch alarm enters the alarm state | An operations email with the alarm name and reason |
-| Failed deployment | A CI/CD pipeline publishes when a deployment fails | A team email with the application, environment, and pipeline run link |
-| New file uploaded | An S3 bucket publishes an upload event | A data team email containing the bucket name and object key |
+## Example
 
-Use separate topics when different teams need different alerts. For example, subscribe the operations team to `server-alerts` and the data team to `upload-alerts`.
+Create a Standard topic named `team-notices` and subscribe two email addresses. After both recipients confirm, publish a maintenance announcement once. Each recipient receives a copy.
 
-## Try it yourself
+## Practice in the AWS Console
 
-1. [Send an email from the SNS console](steps.md#email-notifications). Create a topic, subscribe an email address, and publish a test message.
-2. [Send an EC2 CPU alert through SNS](project.md). Use CloudWatch to publish an alert automatically.
+Follow the [SNS email lab](steps.md#email-notifications) to create a topic, confirm a subscription, publish a message, and clean up.
 
 ## Points to remember
 
-- Choose **Standard** for email and confirm each address before publishing.
-- A single publish can reach multiple confirmed recipients. Add a second email address to see fan-out in the lab.
-- Verify delivery in the inbox after SNS accepts the message.
-- In the CPU alert project, CloudWatch checks the metric and SNS delivers the notification.
+- Confirm each email subscription before sending a test message.
+- Check the inbox to verify delivery after publishing.
+- Delete the practice topic when you finish. SNS also removes its subscriptions.
