@@ -1,68 +1,37 @@
-# Amazon SNS Fundamentals and Hands-On Labs
+# Amazon SNS for Beginners
 
-Amazon Simple Notification Service (SNS) is a managed publish/subscribe messaging service. A publisher sends a message to an SNS topic, and SNS pushes a copy to each eligible subscription. This pattern decouples the publisher from the systems that act on the event.
+Amazon Simple Notification Service (SNS) sends one message to multiple recipients. For example, when a deployment fails, your pipeline can publish one alert to SNS and both the DevOps and application teams can receive it by email.
 
-## Learning path
+## How SNS works
 
-| Lesson | What you will do |
-| --- | --- |
-| [SNS fundamentals](#definitions) | Learn topics, publishers, subscriptions, and fan-out |
-| [Email notification lab](steps.md#email-notifications) | Create a Standard topic, confirm two email subscriptions, and publish a test message |
-| [Project: EC2 CPU alert](project.md) | Configure CloudWatch to send an email through SNS when an alarm enters ALARM |
-| [Points to remember](#points-to-remember) | Review delivery, retries, and permissions |
-
-## Definitions
-
-| Term | Definition |
-| --- | --- |
-| Publisher | An application, user, or AWS service that sends a message to a topic |
-| Topic | A named communication channel identified by an Amazon Resource Name (ARN) |
-| Endpoint | The destination address or resource, such as an email address or an HTTPS URL |
-| Protocol | The delivery method selected for a subscription, such as Email or HTTPS |
-| Subscription | A configuration that connects a topic to an endpoint and can define a message filter |
-| Fan-out | Distribution of one published message to multiple independent subscriptions |
-| Message attribute | Typed metadata that accompanies a message and can be used for filtering |
-
-## Standard and FIFO topics
-
-| Feature | Standard | FIFO |
+| Term | Meaning | Example |
 | --- | --- | --- |
-| Ordering | Best effort | Ordered within a message group with a compatible FIFO destination |
-| Duplicate handling | Subscribers can receive duplicates | SNS deduplicates publishes within its deduplication window |
-| Example use case | Infrastructure alerts and general event fan-out | Ordered inventory updates per product |
+| Publisher | Who sends the message | A deployment pipeline |
+| Topic | The channel the message is sent to | `deployment-alerts` |
+| Endpoint | Where SNS sends the message | A DevOps team email address |
+| Subscription | The link between the topic and the endpoint | DevOps email subscribed to `deployment-alerts` |
+| Fan-out | One message goes to multiple subscribers | DevOps and application teams receive the same alert |
 
-FIFO topic names end in `.fifo`. A FIFO publish always requires a message group ID. Supply a deduplication ID when content-based deduplication is disabled.
+The **topic ARN** is the full identifier AWS uses to select the topic. For email notifications, choose a **Standard** topic. SNS also offers **FIFO** topics for workflows that need ordered messages within a message group.
 
-## SNS fan-out
+## Where to use SNS
 
-A publisher sends one message to a topic. SNS delivers a copy to each confirmed email subscription that matches the message.
+| Use case | What publishes the message | What the recipient receives |
+| --- | --- | --- |
+| High CPU on an EC2 instance | A CloudWatch alarm enters the alarm state | An operations email with the alarm name and reason |
+| Failed deployment | A CI/CD pipeline publishes when a deployment fails | A team email with the application, environment, and pipeline run link |
+| New file uploaded | An S3 bucket publishes an upload event | A data team email containing the bucket name and object key |
 
-```mermaid
-flowchart TD
-    A["Publisher"] --> T["SNS alerts topic"]
-    T --> O["Operations email"]
-    T --> D["Developer email"]
-```
+Use separate topics when different teams need different alerts. For example, subscribe the operations team to `server-alerts` and the data team to `upload-alerts`.
 
-| Use case | Example |
-| --- | --- |
-| Operations alert | CloudWatch alarm sends a notification to an administrator through SNS |
-| Event fan-out | A deployment notification reaches multiple team email addresses |
-| Serverless processing | A Standard topic invokes a Lambda function on publication |
-| Object events | An S3 event notification publishes to a Standard topic |
+## Try it yourself
+
+1. [Send an email from the SNS console](steps.md#email-notifications). Create a topic, subscribe an email address, and publish a test message.
+2. [Send an EC2 CPU alert through SNS](project.md). Use CloudWatch to publish an alert automatically.
 
 ## Points to remember
 
-- Use a Standard topic for email. Each recipient must confirm the subscription before receiving published messages.
-- A successful publish returns a message ID. Verify delivery independently at the endpoint.
-- Filters belong to subscriptions. SNS can evaluate message attributes or a JSON message body, depending on the configured scope.
-- A topic policy controls who can publish or subscribe.
-- Delivery retries depend on the endpoint protocol.
-- Design consumers to tolerate duplicate events. Store a stable event ID when processing the same event twice could cause unwanted side effects.
-
-## AWS references
-
-- [Create an SNS topic](https://docs.aws.amazon.com/sns/latest/dg/sns-create-topic.html)
-- [Create a subscription](https://docs.aws.amazon.com/sns/latest/dg/sns-create-subscribe-endpoint-to-topic.html)
-- [Publish a message](https://docs.aws.amazon.com/sns/latest/dg/sns-publishing.html)
-- [FIFO delivery](https://docs.aws.amazon.com/sns/latest/dg/fifo-message-delivery.html)
+- Choose **Standard** for email and confirm each address before publishing.
+- A single publish can reach multiple confirmed recipients. Add a second email address to see fan-out in the lab.
+- Verify delivery in the inbox after SNS accepts the message.
+- In the CPU alert project, CloudWatch checks the metric and SNS delivers the notification.
