@@ -10,7 +10,7 @@ Configure a CloudWatch alarm to notify an administrator by email when an EC2 ins
 
 ## 1. Create the notification topic
 
-Follow the [email lab](steps.md#lab-1-email-notifications) using a Standard topic named `server-cpu-alert`. Confirm your email subscription and publish a test message to verify delivery before creating the alarm.
+Follow the [email lab](steps.md#email-notifications) using a Standard topic named `server-cpu-alert`. Confirm your email subscription and publish a test message to verify delivery before creating the alarm.
 
 ## 2. Create the CloudWatch alarm
 
