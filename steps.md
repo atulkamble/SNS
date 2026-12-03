@@ -1,3 +1,18 @@
+```
+// SNS Practice 
+
+1. Serach SNS in AWS >> Standard
+2. Create Topic 
+3. Create Subscription 
+- protocol - email - add your email - confirm 
++91  98XXX XXXXX - SMS - mobile - otp verify - confirm 
+4. Publish Message >> Select unique ARN of Topic
+5. Check Message 
+6. delete subscription one by one 
+7. delete topic >> type "delete me"
+```
+
+
 # Amazon SNS Email Lab
 
 Use an AWS account with permission to create SNS topics and subscriptions. Have an email address you control ready.
